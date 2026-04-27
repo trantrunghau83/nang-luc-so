@@ -1,107 +1,116 @@
 import streamlit as st
 import google.generativeai as genai
+from docx import Document
+from io import BytesIO
 
-# 1. CẤU HÌNH GIAO DIỆN CHUẨN SƯ PHẠM
+# 1. CẤU HÌNH GIAO DIỆN & FIX MÀU SẮC TRIỆT ĐỂ
 st.set_page_config(page_title="Trợ lý Khung năng lực số", page_icon="💻", layout="wide")
 
 st.markdown("""
     <style>
-    .stApp { background-color: #F8FAFC; }
-    h1, h2, h3 { color: #1E40AF !important; }
-    .comp-box {
-        background-color: #FFFFFF;
-        padding: 20px;
-        border-radius: 10px;
-        border-left: 5px solid #3B82F6;
-        margin-bottom: 10px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    /* Nền chính */
+    .stApp { background-color: #F8FAFC !important; }
+    
+    /* Ép tất cả các loại chữ về màu xanh Navy đậm để không bị trắng chữ */
+    h1, h2, h3, h4, h5, h6, p, label, span, div.stMarkdown {
+        color: #1E293B !important;
+        font-family: 'Segoe UI', sans-serif;
     }
+    
+    /* Chỉnh màu cho các ô nhập liệu (Input) */
+    input, textarea, div[data-baseweb="select"] > div {
+        background-color: #FFFFFF !important;
+        color: #1E293B !important;
+        border: 1px solid #CBD5E1 !important;
+    }
+    
+    /* Tùy chỉnh nút bấm */
     .stButton>button {
         background-color: #1E40AF !important;
-        color: white !important;
-        border-radius: 8px;
+        color: #FFFFFF !important;
+        border-radius: 8px !important;
+        padding: 10px 24px !important;
+        font-weight: bold !important;
     }
+    
+    /* Chữ trong nút bấm phải luôn trắng */
+    .stButton>button p { color: #FFFFFF !important; }
     </style>
     """, unsafe_allow_html=True)
 
-# 2. KẾT NỐI API KEY
+# 2. HÀM TẠO FILE DOCX
+def create_docx(content, title):
+    doc = Document()
+    doc.add_heading(f'KẾ HOẠCH TÍCH HỢP NĂNG LỰC SỐ - {title}', 0)
+    # Chia nội dung theo dòng để đưa vào Paragraph
+    for line in content.split('\n'):
+        doc.add_paragraph(line)
+    
+    bio = BytesIO()
+    doc.save(bio)
+    return bio.getvalue()
+
+# 3. KẾT NỐI API KEY
 try:
     API_KEY = st.secrets["GEMINI_API_KEY"]
     genai.configure(api_key=API_KEY)
 except:
-    st.error("Chưa kết nối được API Key. Anh kiểm tra Secrets trên Streamlit nhé!")
+    st.error("Chưa tìm thấy API Key. Anh kiểm tra lại Secrets nhé!")
     st.stop()
 
 model = genai.GenerativeModel('gemini-2.5-flash')
 
-# 3. DỮ LIỆU KHUNG NĂNG LỰC (Tóm tắt từ 3439, TT18, TT02)
-khung_3439 = {
-    "Miền 1": "Năng lực thông tin và dữ liệu",
-    "Miền 2": "Giao tiếp và hợp tác trong môi trường số",
-    "Miền 3": "Sáng tạo nội dung số",
-    "Miền 4": "An toàn và bảo mật số",
-    "Miền 5": "Giải quyết vấn đề và học tập suốt đời"
-}
-
 # 4. GIAO DIỆN CHÍNH
-st.title("🚀 Trợ lý Thiết kế Bài dạy môn Tin học")
-st.subheader("Tích hợp Khung năng lực số (QĐ 3439, TT 18, TT 02)")
+st.title("🚀 Trợ lý Khung Năng lực số (QĐ 3439)")
+st.write("Căn cứ Thông tư 18, 02 và Quyết định 3439 của Bộ GD&ĐT")
 
 col1, col2 = st.columns([1, 2])
 
 with col1:
-    st.info("📌 Nhập thông tin bài dạy")
-    ten_bai = st.text_input("Tên bài dạy:", placeholder="Ví dụ: Tìm kiếm thông tin trên Internet")
+    st.subheader("📍 Thông tin bài dạy")
+    ten_bai = st.text_input("Tên bài dạy môn Tin học:", placeholder="Ví dụ: Sử dụng phần mềm đồ họa")
     lop = st.selectbox("Khối lớp:", [f"Lớp {i}" for i in range(3, 13)])
-    thoi_luong = st.number_input("Thời lượng (tiết):", min_value=1, value=1)
-    
-    muc_tieu_tin = st.multiselect(
-        "Năng lực đặc thù môn Tin học (CT 2018):",
-        ["NLa: Sử dụng và quản lý các phương tiện CNTT", 
-         "NLb: Ứng xử phù hợp trong môi trường số", 
-         "NLc: Giải quyết vấn đề với sự trợ giúp của CNTT", 
-         "NLd: Ứng dụng CNTT trong học tập và tự học", 
-         "NLe: Hợp tác trong môi trường số"]
+    phu_luc = st.multiselect(
+        "Tích hợp vào Phụ lục nào?",
+        ["Phụ lục 1 (Kế hoạch năm)", "Phụ lục 2 (Kế hoạch khối)", "Phụ lục 3 (Thiết bị)", "Phụ lục 4 (Kế hoạch bài dạy)"],
+        default=["Phụ lục 4 (Kế hoạch bài dạy)"]
     )
 
 with col2:
-    st.success("🤖 Gợi ý Tích hợp cho Phụ lục 4")
-    if st.button("Tạo nội dung tích hợp Năng lực số"):
-        if ten_bai:
-            with st.spinner("Đang phân tích văn bản pháp quy..."):
+    st.subheader("📝 Nội dung gợi ý tích hợp")
+    if st.button("Tạo nội dung & File Word"):
+        if not ten_bai:
+            st.warning("Anh Hậu nhập tên bài giúp em nhé!")
+        else:
+            with st.spinner("Đang biên soạn nội dung chuẩn quy định..."):
                 prompt = f"""
-                Bạn là chuyên gia giáo dục số, căn cứ vào:
-                1. Quyết định 3439/QĐ-BGDĐT (Khung năng lực số giáo viên & học sinh).
-                2. Thông tư 18/2021 & 02/2021 (Chuẩn nghề nghiệp GV về CNTT).
-                3. Chương trình GDPT 2018 môn Tin học.
+                Bạn là chuyên gia về Khung năng lực số giáo dục Việt Nam.
+                Căn cứ QĐ 3439 (5 miền năng lực số), TT 18, TT 02 và Chương trình môn Tin học 2018.
+                Hãy soạn thảo nội dung tích hợp cho: "{ten_bai}" - {lop}.
+                Nội dung cần phù hợp để đưa vào: {', '.join(phu_luc)}.
                 
-                Hãy soạn thảo nội dung tích hợp cho bài dạy: "{ten_bai}", {lop}.
-                Yêu cầu trình bày để đưa vào Phụ lục 4 (Kế hoạch bài dạy) gồm:
+                Cấu trúc trình bày:
+                1. Mục tiêu năng lực số của học sinh (Chi tiết theo từng miền trong QĐ 3439).
+                2. Năng lực số cần thiết của Giáo viên (Theo TT 18/2021).
+                3. Hoạt động học tập cụ thể để rèn luyện năng lực số.
+                4. Hình thức kiểm tra, đánh giá các biểu hiện năng lực số.
                 
-                I. MỤC TIÊU NĂNG LỰC SỐ (Theo 3439):
-                - Xác định các tiểu kỹ năng cụ thể học sinh sẽ đạt được bài này.
-                
-                II. NĂNG LỰC SỐ CỦA GIÁO VIÊN (Theo TT 18/2021):
-                - GV cần thể hiện năng lực số gì để tổ chức dạy bài này hiệu quả?
-                
-                III. GỢI Ý HOẠT ĐỘNG TÍCH HỢP:
-                - Thiết kế 1 hoạt động nhỏ giúp học sinh vừa học kiến thức Tin vừa rèn năng lực số theo khung 3439.
-                
-                IV. MA TRẬN ĐỐI CHIẾU:
-                - Đối chiếu sự tương quan giữa Năng lực đặc thù môn Tin (NLa-NLe) và Miền năng lực số (Miền 1-5 của QĐ 3439).
-                
-                Văn phong: Trang trọng, đúng thuật ngữ sư phạm Việt Nam.
+                Yêu cầu: Văn phong sư phạm chuẩn mực, rõ ràng.
                 """
                 
                 response = model.generate_content(prompt)
-                st.markdown(response.text)
+                full_text = response.text
                 
-                # Nút tải xuống (giả lập văn bản)
-                st.download_button("Tải nội dung (Text)", response.text, file_name=f"Tich_hop_{ten_bai}.txt")
-        else:
-            st.warning("Anh Hậu nhập tên bài trước nhé!")
+                st.markdown(full_text)
+                
+                # Tạo file Word để tải về
+                docx_data = create_docx(full_text, ten_bai)
+                st.download_button(
+                    label="📥 Tải xuống file .docx (Bản Word)",
+                    data=docx_data,
+                    file_name=f"Tich_hop_Nang_luc_so_{ten_bai}.docx",
+                    mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                )
 
-# 5. TRA CỨU NHANH
-with st.expander("📖 Tra cứu nhanh 5 Miền năng lực số (QĐ 3439)"):
-    for m, nd in khung_3439.items():
-        st.write(f"**{m}:** {nd}")
+st.markdown("---")
+st.caption("Ứng dụng hỗ trợ giáo viên thực hiện chuyển đổi số theo chuẩn Bộ Giáo dục.")
