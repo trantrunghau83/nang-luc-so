@@ -48,7 +48,7 @@ except:
 model = genai.GenerativeModel('gemini-2.5-flash')
 
 # 4. GIAO DIỆN CHÍNH
-st.title("🚀 Trợ lý Mã hóa Năng lực số (QĐ 3439)")
+st.title("🚀 Trợ lý Mã hóa Năng lực số")
 st.write("Tự động mã hóa theo định dạng: [Miền].[Chỉ số].[Tiêu chuẩn][Ký tự]")
 
 col1, col2 = st.columns([1, 2])
@@ -76,7 +76,7 @@ with col2:
     st.subheader("📝 Nội dung tích hợp mã hóa")
     if st.button("Tạo nội dung mã hóa & File Word"):
         if not ten_bai:
-            st.warning("Anh Hậu nhập tên bài giúp em nhé!")
+            st.warning("Thầy/cô nhập tên bài giúp em nhé!")
         else:
             with st.spinner("Đang mã hóa theo chuẩn QĐ 3439..."):
                 prompt = f"""
