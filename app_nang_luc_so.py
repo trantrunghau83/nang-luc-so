@@ -3,37 +3,26 @@ import google.generativeai as genai
 from docx import Document
 from io import BytesIO
 
-# 1. CẤU HÌNH GIAO DIỆN & FIX MÀU SẮC TRIỆT ĐỂ
-st.set_page_config(page_title="Trợ lý Khung năng lực số", page_icon="💻", layout="wide")
+# 1. CẤU HÌNH GIAO DIỆN & FIX MÀU SẮC
+st.set_page_config(page_title="Trợ lý Năng lực số Mã hóa", page_icon="💻", layout="wide")
 
 st.markdown("""
     <style>
-    /* Nền chính */
     .stApp { background-color: #F8FAFC !important; }
-    
-    /* Ép tất cả các loại chữ về màu xanh Navy đậm để không bị trắng chữ */
-    h1, h2, h3, h4, h5, h6, p, label, span, div.stMarkdown {
+    h1, h2, h3, h4, p, label, span, div.stMarkdown {
         color: #1E293B !important;
         font-family: 'Segoe UI', sans-serif;
     }
-    
-    /* Chỉnh màu cho các ô nhập liệu (Input) */
     input, textarea, div[data-baseweb="select"] > div {
         background-color: #FFFFFF !important;
         color: #1E293B !important;
         border: 1px solid #CBD5E1 !important;
     }
-    
-    /* Tùy chỉnh nút bấm */
     .stButton>button {
         background-color: #1E40AF !important;
         color: #FFFFFF !important;
         border-radius: 8px !important;
-        padding: 10px 24px !important;
-        font-weight: bold !important;
     }
-    
-    /* Chữ trong nút bấm phải luôn trắng */
     .stButton>button p { color: #FFFFFF !important; }
     </style>
     """, unsafe_allow_html=True)
@@ -42,10 +31,8 @@ st.markdown("""
 def create_docx(content, title):
     doc = Document()
     doc.add_heading(f'KẾ HOẠCH TÍCH HỢP NĂNG LỰC SỐ - {title}', 0)
-    # Chia nội dung theo dòng để đưa vào Paragraph
     for line in content.split('\n'):
         doc.add_paragraph(line)
-    
     bio = BytesIO()
     doc.save(bio)
     return bio.getvalue()
@@ -55,62 +42,73 @@ try:
     API_KEY = st.secrets["GEMINI_API_KEY"]
     genai.configure(api_key=API_KEY)
 except:
-    st.error("Chưa tìm thấy API Key. Anh kiểm tra lại Secrets nhé!")
+    st.error("Chưa tìm thấy API Key trong Secrets!")
     st.stop()
 
 model = genai.GenerativeModel('gemini-2.5-flash')
 
 # 4. GIAO DIỆN CHÍNH
-st.title("🚀 Trợ lý Khung Năng lực số (QĐ 3439)")
-st.write("Căn cứ Thông tư 18, 02 và Quyết định 3439 của Bộ GD&ĐT")
+st.title("🚀 Trợ lý Mã hóa Năng lực số (QĐ 3439)")
+st.write("Tự động mã hóa theo định dạng: [Miền].[Chỉ số].[Tiêu chuẩn][Ký tự]")
 
 col1, col2 = st.columns([1, 2])
 
 with col1:
     st.subheader("📍 Thông tin bài dạy")
-    ten_bai = st.text_input("Tên bài dạy môn Tin học:", placeholder="Ví dụ: Sử dụng phần mềm đồ họa")
-    lop = st.selectbox("Khối lớp:", [f"Lớp {i}" for i in range(3, 13)])
-    phu_luc = st.multiselect(
-        "Tích hợp vào Phụ lục nào?",
-        ["Phụ lục 1 (Kế hoạch năm)", "Phụ lục 2 (Kế hoạch khối)", "Phụ lục 3 (Thiết bị)", "Phụ lục 4 (Kế hoạch bài dạy)"],
-        default=["Phụ lục 4 (Kế hoạch bài dạy)"]
-    )
+    ten_bai = st.text_input("Tên bài dạy môn Tin học:", placeholder="Ví dụ: Thiết kế đồ họa cơ bản")
+    lop_chon = st.selectbox("Khối lớp:", [f"Lớp {i}" for i in range(6, 13)])
+    
+    # Xác định mã TC dựa trên lớp
+    lop_so = int(lop_chon.split(" ")[1])
+    if 6 <= lop_so <= 7:
+        ma_tc = "TC1"
+        ghi_chu = "Hệ thống sẽ dùng mã TC1 (Dành cho lớp 6, 7)"
+    elif 8 <= lop_so <= 9:
+        ma_tc = "TC2"
+        ghi_chu = "Hệ thống sẽ dùng mã TC2 (Dành cho lớp 8, 9)"
+    else:
+        ma_tc = "TC3"
+        ghi_chu = "Hệ thống sẽ dùng mã TC3 (Dành cho THPT)"
+    
+    st.info(ghi_chu)
 
 with col2:
-    st.subheader("📝 Nội dung gợi ý tích hợp")
-    if st.button("Tạo nội dung & File Word"):
+    st.subheader("📝 Nội dung tích hợp mã hóa")
+    if st.button("Tạo nội dung mã hóa & File Word"):
         if not ten_bai:
             st.warning("Anh Hậu nhập tên bài giúp em nhé!")
         else:
-            with st.spinner("Đang biên soạn nội dung chuẩn quy định..."):
+            with st.spinner("Đang mã hóa theo chuẩn QĐ 3439..."):
                 prompt = f"""
-                Bạn là chuyên gia về Khung năng lực số giáo dục Việt Nam.
-                Căn cứ QĐ 3439 (5 miền năng lực số), TT 18, TT 02 và Chương trình môn Tin học 2018.
-                Hãy soạn thảo nội dung tích hợp cho: "{ten_bai}" - {lop}.
-                Nội dung cần phù hợp để đưa vào: {', '.join(phu_luc)}.
+                Bạn là chuyên gia về Khung năng lực số giáo dục. 
+                Nhiệm vụ: Soạn thảo mục tiêu năng lực số cho bài "{ten_bai}" lớp {lop_so}.
                 
-                Cấu trúc trình bày:
-                1. Mục tiêu năng lực số của học sinh (Chi tiết theo từng miền trong QĐ 3439).
-                2. Năng lực số cần thiết của Giáo viên (Theo TT 18/2021).
-                3. Hoạt động học tập cụ thể để rèn luyện năng lực số.
-                4. Hình thức kiểm tra, đánh giá các biểu hiện năng lực số.
+                QUY TẮC MÃ HÓA BẮT BUỘC:
+                - Không viết "Miền 1" hay "Miền 2".
+                - Sử dụng định dạng mã hóa: [Số miền].[Số chỉ số].{ma_tc}[ký tự chữ cái].
+                - Ví dụ bài lớp 7: 3.1.TC1a (Miền 3, chỉ số 1, Tiêu chuẩn 1, yêu cầu a).
+                - Ví dụ bài lớp 8: 3.1.TC2b (Miền 3, chỉ số 1, Tiêu chuẩn 2, yêu cầu b).
                 
-                Yêu cầu: Văn phong sư phạm chuẩn mực, rõ ràng.
+                Nội dung cần trình bày:
+                1. Danh mục các mã năng lực số học sinh đạt được (kèm giải thích ngắn gọn theo QĐ 3439).
+                2. Năng lực số của Giáo viên (Theo TT 18/2021).
+                3. Hoạt động dạy học cụ thể để đạt được mã năng lực trên.
+                4. Cách ghi vào Phụ lục 4 môn Tin học.
+                
+                Văn phong: Sư phạm, chính xác, trình bày bảng hoặc danh sách rõ ràng.
                 """
                 
                 response = model.generate_content(prompt)
                 full_text = response.text
-                
                 st.markdown(full_text)
                 
-                # Tạo file Word để tải về
                 docx_data = create_docx(full_text, ten_bai)
                 st.download_button(
-                    label="📥 Tải xuống file .docx (Bản Word)",
+                    label="📥 Tải xuống bản Word (.docx)",
                     data=docx_data,
-                    file_name=f"Tich_hop_Nang_luc_so_{ten_bai}.docx",
+                    file_name=f"Tich_hop_Ma_hoa_{ten_bai}.docx",
                     mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 )
 
 st.markdown("---")
-st.caption("Ứng dụng hỗ trợ giáo viên thực hiện chuyển đổi số theo chuẩn Bộ Giáo dục.")
+st.caption(f"Đang áp dụng chuẩn mã hóa {ma_tc} cho bài dạy của Anh Hậu.")
